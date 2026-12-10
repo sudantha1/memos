@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - "arena/**"
     tags:
       - "v*"
   workflow_dispatch:
