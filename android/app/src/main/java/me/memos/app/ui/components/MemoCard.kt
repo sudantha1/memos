@@ -18,7 +18,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AddReaction
@@ -73,8 +79,6 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-private val QUICK_REACTIONS = listOf("👍", "❤️", "😄", "🎉", "🤔", "👀")
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MemoCard(
@@ -117,23 +121,20 @@ fun MemoCard(
                     text = timeText,
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
                 )
                 if (memo.pinned) {
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(6.dp))
                     Icon(
                         Icons.Outlined.PushPin,
                         contentDescription = "Pinned",
                         modifier = Modifier.size(14.dp),
                         tint = MaterialTheme.colorScheme.primary,
                     )
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        "Pinned",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
                 }
-                Spacer(Modifier.weight(1f))
+                Spacer(Modifier.width(8.dp))
                 VisibilityBadge(memo.visibility)
                 Box {
                     IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(32.dp)) {
@@ -272,24 +273,46 @@ fun MemoCard(
     }
 
     if (showReactionPicker) {
+        var query by remember { mutableStateOf("") }
+        val options = remember(query) { EmojiCatalog.find(query) }
         AlertDialog(
             onDismissRequest = { showReactionPicker = false },
             title = { Text("Add reaction") },
             text = {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    QUICK_REACTIONS.forEach { emoji ->
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            modifier = Modifier.clickable {
-                                showReactionPicker = false
-                                onReaction(emoji)
-                            },
-                        ) {
-                            Text(emoji, modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.titleLarge)
+                Column {
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        placeholder = { Text("Search emoji") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(7),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(280.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        gridItems(options, key = { it.emoji + it.name }) { option ->
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable {
+                                        showReactionPicker = false
+                                        onReaction(option.emoji)
+                                    }
+                                    .padding(vertical = 6.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = option.emoji,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    textAlign = TextAlign.Center,
+                                )
+                            }
                         }
                     }
                 }
@@ -461,15 +484,24 @@ private fun formatMemoTime(raw: String): String {
         val instant = Instant.parse(raw)
         val millis = instant.toEpochMilli()
         val now = System.currentTimeMillis()
-        val relative = DateUtils.getRelativeTimeSpanString(millis, now, DateUtils.MINUTE_IN_MILLIS).toString()
-        val absolute = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM)
-            .withZone(ZoneId.systemDefault())
-            .format(instant)
+        val relative = DateUtils.getRelativeTimeSpanString(
+            millis, now, DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE
+        ).toString()
+        val sameDay = java.time.LocalDate.now() == instant.atZone(ZoneId.systemDefault()).toLocalDate()
+        val absolute = if (sameDay) {
+            DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+                .withZone(ZoneId.systemDefault())
+                .format(instant)
+        } else {
+            DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
+                .withZone(ZoneId.systemDefault())
+                .format(instant)
+        }
         "$relative · $absolute"
     }.getOrElse {
         runCatching {
             val odt = OffsetDateTime.parse(raw)
-            DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM).format(odt)
+            DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).format(odt)
         }.getOrDefault(raw)
     }
 }
