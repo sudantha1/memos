@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Memo card shadow -->
+    <path
+        android:fillColor="#1A000000"
+        android:pathData="M34,32 L74,32 C77.314,32 80,34.686 80,38 L80,76 C80,79.314 77.314,82 74,82 L34,82 C30.686,82 28,79.314 28,76 L28,38 C28,34.686 30.686,32 34,32 Z" />
+
+    <!-- Memo card -->
+    <path
+        android:fillColor="#F5F7FF"
+        android:pathData="M34,30 L72,30 C75.314,30 78,32.686 78,36 L78,74 C78,77.314 75.314,80 72,80 L34,80 C30.686,80 28,77.314 28,74 L28,36 C28,32.686 30.686,30 34,30 Z" />
+
+    <!-- Top accent bar on card -->
+    <path
+        android:fillColor="#4F46E5"
+        android:pathData="M34,30 L72,30 C75.314,30 78,32.686 78,36 L78,40 L28,40 L28,36 C28,32.686 30.686,30 34,30 Z" />
+
+    <!-- Bookmark / fold accent -->
+    <path
+        android:fillColor="#2DD4BF"
+        android:pathData="M64,30 L72,30 C75.314,30 78,32.686 78,36 L78,50 L71,46 L64,50 Z" />
+
+    <!-- Content line 1 -->
+    <path
+        android:fillColor="#A5B4FC"
+        android:pathData="M36,48 L62,48 C63.105,48 64,48.895 64,50 C64,51.105 63.105,52 62,52 L36,52 C34.895,52 34,51.105 34,50 C34,48.895 34.895,48 36,48 Z" />
+
+    <!-- Content line 2 -->
+    <path
+        android:fillColor="#C7D2FE"
+        android:pathData="M36,56 L58,56 C59.105,56 60,56.895 60,58 C60,59.105 59.105,60 58,60 L36,60 C34.895,60 34,59.105 34,58 C34,56.895 34.895,56 36,56 Z" />
+
+    <!-- Content line 3 (short) -->
+    <path
+        android:fillColor="#C7D2FE"
+        android:pathData="M36,64 L50,64 C51.105,64 52,64.895 52,66 C52,67.105 51.105,68 50,68 L36,68 C34.895,68 34,67.105 34,66 C34,64.895 34.895,64 36,64 Z" />
+
+    <!-- Small sparkle / star (teal) -->
+    <path
+        android:fillColor="#2DD4BF"
+        android:pathData="M76,62 L77.2,65.8 L81,67 L77.2,68.2 L76,72 L74.8,68.2 L71,67 L74.8,65.8 Z" />
+
+    <!-- Tiny sparkle -->
+    <path
+        android:fillColor="#99F6E4"
+        android:pathData="M69,72 L69.7,74.3 L72,75 L69.7,75.7 L69,78 L68.3,75.7 L66,75 L68.3,74.3 Z" />
+
+    <!-- Bottom-left subtle dot (brand accent) -->
+    <path
+        android:fillColor="#818CF8"
+        android:pathData="M62,64m-2,0a2,2 0,1 1,4 0a2,2 0,1 1,-4 0" />
+</vector>

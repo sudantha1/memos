@@ -1,0 +1,25 @@
+# Gradle
+.gradle/
+build/
+**/build/
+local.properties
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+
+# Gradle wrapper JAR is generated in CI (or locally via `gradle wrapper --gradle-version 8.11.1`)
+# Remove this line if you commit the wrapper JAR.
+gradle/wrapper/gradle-wrapper.jar
+
+# Keystores / signing
+*.jks
+*.keystore
+*.pepk
+keystore.properties
+
+# Captures
+captures/
+.externalNativeBuild/
+.cxx/
