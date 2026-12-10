@@ -17,15 +17,6 @@ object EmojiCatalog {
         "😄" to "smile happy laugh",
         "🙏" to "thanks thank you please pray",
         "💯" to "100 hundred",
-        "}`.toLowerCase() }));
-const emojiByGlyph = new Map(EMOJI_OPTIONS.map((option) => [option.emoji, option]));
-const defaultOptions = [
-  ...COMMON_EMOJI.flatMap((emoji) => emojiByGlyph.get(emoji) ?? []),
-  ...EMOJI_OPTIONS.filter(({ emoji }) => !COMMON_EMOJI.includes(emoji)),
-];
-
-export function findEmoji(query: string) {
-  const terms = query.trim().toLowerCase().replaceAll(" to ", ",
     )
 
     val ALL: List<EmojiOption> = listOf(
