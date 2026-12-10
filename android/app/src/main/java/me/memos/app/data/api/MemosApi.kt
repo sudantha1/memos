@@ -240,7 +240,7 @@ class MemosApi(
             .header("Accept", "application/json")
             .get()
         if (!token.isNullOrBlank()) builder.header("Authorization", "Bearer ${token.trim()}")
-        client.newCall(builder.build()).execute().use { response ->
+        httpClient.newCall(builder.build()).execute().use { response ->
             val body = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
                 throw MemosApiException(response.code, body.ifBlank { response.message }, body)
