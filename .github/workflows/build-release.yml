@@ -50,6 +50,7 @@ jobs:
           fi
 
       - name: Build release APK
+        id: build
         working-directory: android
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -60,7 +61,26 @@ jobs:
           if [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then
             gradle wrapper --gradle-version 8.11.1
           fi
-          ./gradlew assembleRelease
+          set -o pipefail
+          ./gradlew assembleRelease 2>&1 | tee /tmp/build.log
+
+      - name: Upload build log on failure
+        if: failure() && steps.build.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: /tmp/build.log
+          if-no-files-found: warn
+
+      - name: Commit build log on failure
+        if: failure() && steps.build.outcome == 'failure'
+        run: |
+          tail -300 /tmp/build.log > android/build-error.log
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -f android/build-error.log
+          git commit -m "Add build error log [skip ci]" || exit 0
+          git push origin "HEAD:${{ github.ref_name }}"
 
       - name: Upload release APK artifact
         uses: actions/upload-artifact@v4
