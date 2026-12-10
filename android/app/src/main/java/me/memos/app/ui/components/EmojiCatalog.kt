@@ -3,6 +3,8 @@ package me.memos.app.ui.components
 /**
  * Emoji catalog sourced from Memos web (Unicode Emoji 17.0.0).
  * Used for the reaction picker.
+ *
+ * Data is split across chunk functions to avoid JVM method-size limits on a single <clinit>.
  */
 object EmojiCatalog {
     data class EmojiOption(val emoji: String, val name: String, val search: String)
@@ -19,7 +21,7 @@ object EmojiCatalog {
         "💯" to "100 hundred",
     )
 
-    val ALL: List<EmojiOption> = listOf(
+    private fun c0(): List<EmojiOption> = listOf(
         EmojiOption("😀", "grinning face", "grinning face"),
         EmojiOption("😃", "grinning face with big eyes", "grinning face with big eyes"),
         EmojiOption("😄", "grinning face with smiling eyes", "grinning face with smiling eyes smile happy laugh"),
@@ -170,6 +172,9 @@ object EmojiCatalog {
         EmojiOption("💛", "yellow heart", "yellow heart"),
         EmojiOption("💚", "green heart", "green heart"),
         EmojiOption("💙", "blue heart", "blue heart"),
+    )
+
+    private fun c1(): List<EmojiOption> = listOf(
         EmojiOption("🩵", "light blue heart", "light blue heart"),
         EmojiOption("💜", "purple heart", "purple heart"),
         EmojiOption("🤎", "brown heart", "brown heart"),
@@ -320,6 +325,9 @@ object EmojiCatalog {
         EmojiOption("👉", "backhand index pointing right", "backhand index pointing right"),
         EmojiOption("👉🏻", "backhand index pointing right: light skin tone", "backhand index pointing right: light skin tone"),
         EmojiOption("👉🏼", "backhand index pointing right: medium-light skin tone", "backhand index pointing right: medium-light skin tone"),
+    )
+
+    private fun c2(): List<EmojiOption> = listOf(
         EmojiOption("👉🏽", "backhand index pointing right: medium skin tone", "backhand index pointing right: medium skin tone"),
         EmojiOption("👉🏾", "backhand index pointing right: medium-dark skin tone", "backhand index pointing right: medium-dark skin tone"),
         EmojiOption("👉🏿", "backhand index pointing right: dark skin tone", "backhand index pointing right: dark skin tone"),
@@ -470,6 +478,9 @@ object EmojiCatalog {
         EmojiOption("🤳🏾", "selfie: medium-dark skin tone", "selfie: medium-dark skin tone"),
         EmojiOption("🤳🏿", "selfie: dark skin tone", "selfie: dark skin tone"),
         EmojiOption("💪", "flexed biceps", "flexed biceps"),
+    )
+
+    private fun c3(): List<EmojiOption> = listOf(
         EmojiOption("💪🏻", "flexed biceps: light skin tone", "flexed biceps: light skin tone"),
         EmojiOption("💪🏼", "flexed biceps: medium-light skin tone", "flexed biceps: medium-light skin tone"),
         EmojiOption("💪🏽", "flexed biceps: medium skin tone", "flexed biceps: medium skin tone"),
@@ -620,6 +631,9 @@ object EmojiCatalog {
         EmojiOption("🧑🏾‍🦰", "person: medium-dark skin tone, red hair", "person: medium-dark skin tone, red hair"),
         EmojiOption("🧑🏿‍🦰", "person: dark skin tone, red hair", "person: dark skin tone, red hair"),
         EmojiOption("👩‍🦱", "woman: curly hair", "woman: curly hair"),
+    )
+
+    private fun c4(): List<EmojiOption> = listOf(
         EmojiOption("👩🏻‍🦱", "woman: light skin tone, curly hair", "woman: light skin tone, curly hair"),
         EmojiOption("👩🏼‍🦱", "woman: medium-light skin tone, curly hair", "woman: medium-light skin tone, curly hair"),
         EmojiOption("👩🏽‍🦱", "woman: medium skin tone, curly hair", "woman: medium skin tone, curly hair"),
@@ -770,6 +784,9 @@ object EmojiCatalog {
         EmojiOption("💁🏾‍♂️", "man tipping hand: medium-dark skin tone", "man tipping hand: medium-dark skin tone"),
         EmojiOption("💁🏿‍♂️", "man tipping hand: dark skin tone", "man tipping hand: dark skin tone"),
         EmojiOption("💁‍♀️", "woman tipping hand", "woman tipping hand"),
+    )
+
+    private fun c5(): List<EmojiOption> = listOf(
         EmojiOption("💁🏻‍♀️", "woman tipping hand: light skin tone", "woman tipping hand: light skin tone"),
         EmojiOption("💁🏼‍♀️", "woman tipping hand: medium-light skin tone", "woman tipping hand: medium-light skin tone"),
         EmojiOption("💁🏽‍♀️", "woman tipping hand: medium skin tone", "woman tipping hand: medium skin tone"),
@@ -920,6 +937,9 @@ object EmojiCatalog {
         EmojiOption("👩🏾‍🏫", "woman teacher: medium-dark skin tone", "woman teacher: medium-dark skin tone"),
         EmojiOption("👩🏿‍🏫", "woman teacher: dark skin tone", "woman teacher: dark skin tone"),
         EmojiOption("🧑‍⚖️", "judge", "judge"),
+    )
+
+    private fun c6(): List<EmojiOption> = listOf(
         EmojiOption("🧑🏻‍⚖️", "judge: light skin tone", "judge: light skin tone"),
         EmojiOption("🧑🏼‍⚖️", "judge: medium-light skin tone", "judge: medium-light skin tone"),
         EmojiOption("🧑🏽‍⚖️", "judge: medium skin tone", "judge: medium skin tone"),
@@ -1070,6 +1090,9 @@ object EmojiCatalog {
         EmojiOption("🧑🏾‍🎤", "singer: medium-dark skin tone", "singer: medium-dark skin tone"),
         EmojiOption("🧑🏿‍🎤", "singer: dark skin tone", "singer: dark skin tone"),
         EmojiOption("👨‍🎤", "man singer", "man singer"),
+    )
+
+    private fun c7(): List<EmojiOption> = listOf(
         EmojiOption("👨🏻‍🎤", "man singer: light skin tone", "man singer: light skin tone"),
         EmojiOption("👨🏼‍🎤", "man singer: medium-light skin tone", "man singer: medium-light skin tone"),
         EmojiOption("👨🏽‍🎤", "man singer: medium skin tone", "man singer: medium skin tone"),
@@ -1220,6 +1243,9 @@ object EmojiCatalog {
         EmojiOption("👷🏾", "construction worker: medium-dark skin tone", "construction worker: medium-dark skin tone"),
         EmojiOption("👷🏿", "construction worker: dark skin tone", "construction worker: dark skin tone"),
         EmojiOption("👷‍♂️", "man construction worker", "man construction worker"),
+    )
+
+    private fun c8(): List<EmojiOption> = listOf(
         EmojiOption("👷🏻‍♂️", "man construction worker: light skin tone", "man construction worker: light skin tone"),
         EmojiOption("👷🏼‍♂️", "man construction worker: medium-light skin tone", "man construction worker: medium-light skin tone"),
         EmojiOption("👷🏽‍♂️", "man construction worker: medium skin tone", "man construction worker: medium skin tone"),
@@ -1370,6 +1396,9 @@ object EmojiCatalog {
         EmojiOption("🎅🏾", "Santa Claus: medium-dark skin tone", "santa claus: medium-dark skin tone"),
         EmojiOption("🎅🏿", "Santa Claus: dark skin tone", "santa claus: dark skin tone"),
         EmojiOption("🤶", "Mrs. Claus", "mrs. claus"),
+    )
+
+    private fun c9(): List<EmojiOption> = listOf(
         EmojiOption("🤶🏻", "Mrs. Claus: light skin tone", "mrs. claus: light skin tone"),
         EmojiOption("🤶🏼", "Mrs. Claus: medium-light skin tone", "mrs. claus: medium-light skin tone"),
         EmojiOption("🤶🏽", "Mrs. Claus: medium skin tone", "mrs. claus: medium skin tone"),
@@ -1520,6 +1549,9 @@ object EmojiCatalog {
         EmojiOption("💆🏼", "person getting massage: medium-light skin tone", "person getting massage: medium-light skin tone"),
         EmojiOption("💆🏽", "person getting massage: medium skin tone", "person getting massage: medium skin tone"),
         EmojiOption("💆🏾", "person getting massage: medium-dark skin tone", "person getting massage: medium-dark skin tone"),
+    )
+
+    private fun c10(): List<EmojiOption> = listOf(
         EmojiOption("💆🏿", "person getting massage: dark skin tone", "person getting massage: dark skin tone"),
         EmojiOption("💆‍♂️", "man getting massage", "man getting massage"),
         EmojiOption("💆🏻‍♂️", "man getting massage: light skin tone", "man getting massage: light skin tone"),
@@ -1670,6 +1702,9 @@ object EmojiCatalog {
         EmojiOption("👩🏼‍🦯", "woman with white cane: medium-light skin tone", "woman with white cane: medium-light skin tone"),
         EmojiOption("👩🏽‍🦯", "woman with white cane: medium skin tone", "woman with white cane: medium skin tone"),
         EmojiOption("👩🏾‍🦯", "woman with white cane: medium-dark skin tone", "woman with white cane: medium-dark skin tone"),
+    )
+
+    private fun c11(): List<EmojiOption> = listOf(
         EmojiOption("👩🏿‍🦯", "woman with white cane: dark skin tone", "woman with white cane: dark skin tone"),
         EmojiOption("👩‍🦯‍➡️", "woman with white cane facing right", "woman with white cane facing right"),
         EmojiOption("👩🏻‍🦯‍➡️", "woman with white cane facing right: light skin tone", "woman with white cane facing right: light skin tone"),
@@ -1820,6 +1855,9 @@ object EmojiCatalog {
         EmojiOption("👯🏼‍♂️", "men with bunny ears: medium-light skin tone", "men with bunny ears: medium-light skin tone"),
         EmojiOption("👯🏽‍♂️", "men with bunny ears: medium skin tone", "men with bunny ears: medium skin tone"),
         EmojiOption("👯🏾‍♂️", "men with bunny ears: medium-dark skin tone", "men with bunny ears: medium-dark skin tone"),
+    )
+
+    private fun c12(): List<EmojiOption> = listOf(
         EmojiOption("👯🏿‍♂️", "men with bunny ears: dark skin tone", "men with bunny ears: dark skin tone"),
         EmojiOption("👯‍♀️", "women with bunny ears", "women with bunny ears"),
         EmojiOption("👯🏻‍♀️", "women with bunny ears: light skin tone", "women with bunny ears: light skin tone"),
@@ -1970,6 +2008,9 @@ object EmojiCatalog {
         EmojiOption("🏄‍♀️", "woman surfing", "woman surfing"),
         EmojiOption("🏄🏻‍♀️", "woman surfing: light skin tone", "woman surfing: light skin tone"),
         EmojiOption("🏄🏼‍♀️", "woman surfing: medium-light skin tone", "woman surfing: medium-light skin tone"),
+    )
+
+    private fun c13(): List<EmojiOption> = listOf(
         EmojiOption("🏄🏽‍♀️", "woman surfing: medium skin tone", "woman surfing: medium skin tone"),
         EmojiOption("🏄🏾‍♀️", "woman surfing: medium-dark skin tone", "woman surfing: medium-dark skin tone"),
         EmojiOption("🏄🏿‍♀️", "woman surfing: dark skin tone", "woman surfing: dark skin tone"),
@@ -2120,6 +2161,9 @@ object EmojiCatalog {
         EmojiOption("🧑🏻‍🫯‍🧑🏼", "people wrestling: light skin tone, medium-light skin tone", "people wrestling: light skin tone, medium-light skin tone"),
         EmojiOption("🧑🏻‍🫯‍🧑🏽", "people wrestling: light skin tone, medium skin tone", "people wrestling: light skin tone, medium skin tone"),
         EmojiOption("🧑🏻‍🫯‍🧑🏾", "people wrestling: light skin tone, medium-dark skin tone", "people wrestling: light skin tone, medium-dark skin tone"),
+    )
+
+    private fun c14(): List<EmojiOption> = listOf(
         EmojiOption("🧑🏻‍🫯‍🧑🏿", "people wrestling: light skin tone, dark skin tone", "people wrestling: light skin tone, dark skin tone"),
         EmojiOption("🧑🏼‍🫯‍🧑🏻", "people wrestling: medium-light skin tone, light skin tone", "people wrestling: medium-light skin tone, light skin tone"),
         EmojiOption("🧑🏼‍🫯‍🧑🏽", "people wrestling: medium-light skin tone, medium skin tone", "people wrestling: medium-light skin tone, medium skin tone"),
@@ -2270,6 +2314,9 @@ object EmojiCatalog {
         EmojiOption("🧑🏼‍🤝‍🧑🏻", "people holding hands: medium-light skin tone, light skin tone", "people holding hands: medium-light skin tone, light skin tone"),
         EmojiOption("🧑🏼‍🤝‍🧑🏼", "people holding hands: medium-light skin tone", "people holding hands: medium-light skin tone"),
         EmojiOption("🧑🏼‍🤝‍🧑🏽", "people holding hands: medium-light skin tone, medium skin tone", "people holding hands: medium-light skin tone, medium skin tone"),
+    )
+
+    private fun c15(): List<EmojiOption> = listOf(
         EmojiOption("🧑🏼‍🤝‍🧑🏾", "people holding hands: medium-light skin tone, medium-dark skin tone", "people holding hands: medium-light skin tone, medium-dark skin tone"),
         EmojiOption("🧑🏼‍🤝‍🧑🏿", "people holding hands: medium-light skin tone, dark skin tone", "people holding hands: medium-light skin tone, dark skin tone"),
         EmojiOption("🧑🏽‍🤝‍🧑🏻", "people holding hands: medium skin tone, light skin tone", "people holding hands: medium skin tone, light skin tone"),
@@ -2420,6 +2467,9 @@ object EmojiCatalog {
         EmojiOption("👨‍❤️‍💋‍👨", "kiss: man, man", "kiss: man, man"),
         EmojiOption("👨🏻‍❤️‍💋‍👨🏻", "kiss: man, man, light skin tone", "kiss: man, man, light skin tone"),
         EmojiOption("👨🏻‍❤️‍💋‍👨🏼", "kiss: man, man, light skin tone, medium-light skin tone", "kiss: man, man, light skin tone, medium-light skin tone"),
+    )
+
+    private fun c16(): List<EmojiOption> = listOf(
         EmojiOption("👨🏻‍❤️‍💋‍👨🏽", "kiss: man, man, light skin tone, medium skin tone", "kiss: man, man, light skin tone, medium skin tone"),
         EmojiOption("👨🏻‍❤️‍💋‍👨🏾", "kiss: man, man, light skin tone, medium-dark skin tone", "kiss: man, man, light skin tone, medium-dark skin tone"),
         EmojiOption("👨🏻‍❤️‍💋‍👨🏿", "kiss: man, man, light skin tone, dark skin tone", "kiss: man, man, light skin tone, dark skin tone"),
@@ -2570,6 +2620,9 @@ object EmojiCatalog {
         EmojiOption("👩🏾‍❤️‍👩🏿", "couple with heart: woman, woman, medium-dark skin tone, dark skin tone", "couple with heart: woman, woman, medium-dark skin tone, dark skin tone"),
         EmojiOption("👩🏿‍❤️‍👩🏻", "couple with heart: woman, woman, dark skin tone, light skin tone", "couple with heart: woman, woman, dark skin tone, light skin tone"),
         EmojiOption("👩🏿‍❤️‍👩🏼", "couple with heart: woman, woman, dark skin tone, medium-light skin tone", "couple with heart: woman, woman, dark skin tone, medium-light skin tone"),
+    )
+
+    private fun c17(): List<EmojiOption> = listOf(
         EmojiOption("👩🏿‍❤️‍👩🏽", "couple with heart: woman, woman, dark skin tone, medium skin tone", "couple with heart: woman, woman, dark skin tone, medium skin tone"),
         EmojiOption("👩🏿‍❤️‍👩🏾", "couple with heart: woman, woman, dark skin tone, medium-dark skin tone", "couple with heart: woman, woman, dark skin tone, medium-dark skin tone"),
         EmojiOption("👩🏿‍❤️‍👩🏿", "couple with heart: woman, woman, dark skin tone", "couple with heart: woman, woman, dark skin tone"),
@@ -2720,6 +2773,9 @@ object EmojiCatalog {
         EmojiOption("🪸", "coral", "coral"),
         EmojiOption("🪼", "jellyfish", "jellyfish"),
         EmojiOption("🦀", "crab", "crab"),
+    )
+
+    private fun c18(): List<EmojiOption> = listOf(
         EmojiOption("🦞", "lobster", "lobster"),
         EmojiOption("🦐", "shrimp", "shrimp"),
         EmojiOption("🦑", "squid", "squid"),
@@ -2870,6 +2926,9 @@ object EmojiCatalog {
         EmojiOption("🥧", "pie", "pie"),
         EmojiOption("🍫", "chocolate bar", "chocolate bar"),
         EmojiOption("🍬", "candy", "candy"),
+    )
+
+    private fun c19(): List<EmojiOption> = listOf(
         EmojiOption("🍭", "lollipop", "lollipop"),
         EmojiOption("🍮", "custard", "custard"),
         EmojiOption("🍯", "honey pot", "honey pot"),
@@ -3020,6 +3079,9 @@ object EmojiCatalog {
         EmojiOption("⚓", "anchor", "anchor"),
         EmojiOption("🛟", "ring buoy", "ring buoy"),
         EmojiOption("⛵", "sailboat", "sailboat"),
+    )
+
+    private fun c20(): List<EmojiOption> = listOf(
         EmojiOption("🛶", "canoe", "canoe"),
         EmojiOption("🚤", "speedboat", "speedboat"),
         EmojiOption("🛳️", "passenger ship", "passenger ship"),
@@ -3170,6 +3232,9 @@ object EmojiCatalog {
         EmojiOption("🎣", "fishing pole", "fishing pole"),
         EmojiOption("🤿", "diving mask", "diving mask"),
         EmojiOption("🎽", "running shirt", "running shirt"),
+    )
+
+    private fun c21(): List<EmojiOption> = listOf(
         EmojiOption("🎿", "skis", "skis"),
         EmojiOption("🛷", "sled", "sled"),
         EmojiOption("🥌", "curling stone", "curling stone"),
@@ -3320,6 +3385,9 @@ object EmojiCatalog {
         EmojiOption("🪔", "diya lamp", "diya lamp"),
         EmojiOption("📔", "notebook with decorative cover", "notebook with decorative cover"),
         EmojiOption("📕", "closed book", "closed book"),
+    )
+
+    private fun c22(): List<EmojiOption> = listOf(
         EmojiOption("📖", "open book", "open book"),
         EmojiOption("📗", "green book", "green book"),
         EmojiOption("📘", "blue book", "blue book"),
@@ -3470,6 +3538,9 @@ object EmojiCatalog {
         EmojiOption("🗿", "moai", "moai"),
         EmojiOption("🪧", "placard", "placard"),
         EmojiOption("🪪", "identification card", "identification card"),
+    )
+
+    private fun c23(): List<EmojiOption> = listOf(
         EmojiOption("🏧", "ATM sign", "atm sign"),
         EmojiOption("🚮", "litter in bin sign", "litter in bin sign"),
         EmojiOption("🚰", "potable water", "potable water"),
@@ -3620,6 +3691,9 @@ object EmojiCatalog {
         EmojiOption("7️⃣", "keycap: 7", "keycap: 7"),
         EmojiOption("8️⃣", "keycap: 8", "keycap: 8"),
         EmojiOption("9️⃣", "keycap: 9", "keycap: 9"),
+    )
+
+    private fun c24(): List<EmojiOption> = listOf(
         EmojiOption("🔟", "keycap: 10", "keycap: 10"),
         EmojiOption("🔠", "input latin uppercase", "input latin uppercase"),
         EmojiOption("🔡", "input latin lowercase", "input latin lowercase"),
@@ -3770,6 +3844,9 @@ object EmojiCatalog {
         EmojiOption("🇩🇿", "flag: Algeria", "flag: algeria"),
         EmojiOption("🇪🇦", "flag: Ceuta & Melilla", "flag: ceuta & melilla"),
         EmojiOption("🇪🇨", "flag: Ecuador", "flag: ecuador"),
+    )
+
+    private fun c25(): List<EmojiOption> = listOf(
         EmojiOption("🇪🇪", "flag: Estonia", "flag: estonia"),
         EmojiOption("🇪🇬", "flag: Egypt", "flag: egypt"),
         EmojiOption("🇪🇭", "flag: Western Sahara", "flag: western sahara"),
@@ -3920,6 +3997,9 @@ object EmojiCatalog {
         EmojiOption("🇸🇹", "flag: São Tomé & Príncipe", "flag: são tomé & príncipe"),
         EmojiOption("🇸🇻", "flag: El Salvador", "flag: el salvador"),
         EmojiOption("🇸🇽", "flag: Sint Maarten", "flag: sint maarten"),
+    )
+
+    private fun c26(): List<EmojiOption> = listOf(
         EmojiOption("🇸🇾", "flag: Syria", "flag: syria"),
         EmojiOption("🇸🇿", "flag: Eswatini", "flag: eswatini"),
         EmojiOption("🇹🇦", "flag: Tristan da Cunha", "flag: tristan da cunha"),
@@ -3966,9 +4046,40 @@ object EmojiCatalog {
         EmojiOption("🏴󠁧󠁢󠁷󠁬󠁳󠁿", "flag: Wales", "flag: wales"),
     )
 
-    private val byGlyph: Map<String, EmojiOption> = ALL.associateBy { it.emoji }
+    val ALL: List<EmojiOption> by lazy {
+        ArrayList<EmojiOption>(3944).apply {
+            addAll(c0())
+            addAll(c1())
+            addAll(c2())
+            addAll(c3())
+            addAll(c4())
+            addAll(c5())
+            addAll(c6())
+            addAll(c7())
+            addAll(c8())
+            addAll(c9())
+            addAll(c10())
+            addAll(c11())
+            addAll(c12())
+            addAll(c13())
+            addAll(c14())
+            addAll(c15())
+            addAll(c16())
+            addAll(c17())
+            addAll(c18())
+            addAll(c19())
+            addAll(c20())
+            addAll(c21())
+            addAll(c22())
+            addAll(c23())
+            addAll(c24())
+            addAll(c25())
+            addAll(c26())
+        }
+    }
 
-    val DEFAULT: List<EmojiOption> = run {
+    val DEFAULT: List<EmojiOption> by lazy {
+        val byGlyph = ALL.associateBy { it.emoji }
         val common = COMMON.mapNotNull { byGlyph[it] }
         val commonSet = COMMON.toSet()
         common + ALL.filter { it.emoji !in commonSet }
