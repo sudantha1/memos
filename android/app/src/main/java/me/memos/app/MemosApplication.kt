@@ -38,32 +38,8 @@ class MemosApplication : Application(), ImageLoaderFactory {
      * server, so private memo attachments/thumbnails can be loaded.
      */
     override fun newImageLoader(): ImageLoader {
-        val authInterceptor = Interceptor { chain ->
-            val original = chain.request()
-            val session = container.sessionSnapshot
-            val baseUrl = session.normalizedBaseUrl
-            val token = session.token
-            val isMemosFileRequest = token.isNotBlank() && baseUrl.isNotBlank() &&
-                original.url.toString().startsWith(baseUrl)
-
-            val request = if (isMemosFileRequest) {
-                original.newBuilder()
-                    .header("Authorization", "Bearer $token")
-                    .build()
-            } else {
-                original
-            }
-            chain.proceed(request)
-        }
-
-        val okHttp = OkHttpClient.Builder()
-            .addInterceptor(authInterceptor)
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(30, TimeUnit.SECONDS)
-            .build()
-
         return ImageLoader.Builder(this)
-            .okHttpClient(okHttp)
+            .okHttpClient(container.mediaOkHttpClient)
             .memoryCache {
                 MemoryCache.Builder(this)
                     .maxSizePercent(0.15) // keep RAM footprint low
@@ -91,6 +67,34 @@ class AppContainer(context: Context) {
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .writeTimeout(60, TimeUnit.SECONDS)
+        .build()
+
+    /**
+     * Authenticated OkHttpClient shared by Coil and Media3/ExoPlayer so private
+     * Memos image/video attachments can be streamed with Authorization headers.
+     */
+    val mediaOkHttpClient: OkHttpClient = OkHttpClient.Builder()
+        .addInterceptor(
+            Interceptor { chain ->
+                val original = chain.request()
+                val session = sessionSnapshot
+                val baseUrl = session.normalizedBaseUrl
+                val token = session.token
+                val isMemosFileRequest = token.isNotBlank() && baseUrl.isNotBlank() &&
+                    original.url.toString().startsWith(baseUrl)
+
+                val request = if (isMemosFileRequest) {
+                    original.newBuilder()
+                        .header("Authorization", "Bearer $token")
+                        .build()
+                } else {
+                    original
+                }
+                chain.proceed(request)
+            },
+        )
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
         .build()
 
     val api: MemosApi = MemosApi(okHttpClient)
