@@ -93,14 +93,14 @@ class MainActivity : ComponentActivity() {
 
         val images: List<Uri> = when (action) {
             Intent.ACTION_SEND -> {
-                if (type.startsWith("image/")) {
+                if (type.startsWith("image/") || type.startsWith("video/")) {
                     listOfNotNull(intentParcelable(intent, Intent.EXTRA_STREAM))
                 } else {
                     emptyList()
                 }
             }
             Intent.ACTION_SEND_MULTIPLE -> {
-                if (type.startsWith("image/")) {
+                if (type.startsWith("image/") || type.startsWith("video/")) {
                     intentParcelableArrayList(intent, Intent.EXTRA_STREAM)
                 } else {
                     emptyList()
