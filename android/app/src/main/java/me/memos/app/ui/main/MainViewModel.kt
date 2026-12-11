@@ -13,14 +13,28 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import me.memos.app.data.api.MemosApi
 import me.memos.app.data.api.MemosApiException
+import me.memos.app.data.datastore.UserSession
 import me.memos.app.data.model.Attachment
 import me.memos.app.data.model.Memo
+import me.memos.app.data.model.MemoLayoutMode
+import me.memos.app.data.model.MemoSortDirection
+import me.memos.app.data.model.MemoSortField
 import me.memos.app.data.model.MemoState
 import me.memos.app.data.model.MemoVisibility
 import me.memos.app.data.model.UserStats
 import me.memos.app.data.repository.MemosRepository
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
+
+enum class AppSection {
+    TIMELINE,
+    CALENDAR,
+    ATTACHMENTS,
+}
 
 data class MainUiState(
+    val activeSection: AppSection = AppSection.TIMELINE,
     val isLoading: Boolean = false,
     val isRefreshing: Boolean = false,
     val isLoadingMore: Boolean = false,
@@ -29,9 +43,26 @@ data class MainUiState(
     val error: String? = null,
     val searchQuery: String = "",
     val activeTag: String? = null,
+    val selectedDate: LocalDate? = null,
     val showPinnedOnly: Boolean = false,
     val stateFilter: MemoState = MemoState.NORMAL,
+    val layoutMode: MemoLayoutMode = MemoLayoutMode.LIST,
+    val fullWidth: Boolean = false,
+    val sortField: MemoSortField = MemoSortField.CREATE_TIME,
+    val sortDirection: MemoSortDirection = MemoSortDirection.DESC,
     val userStats: UserStats? = null,
+    // Calendar state
+    val calendarMonth: YearMonth = YearMonth.now(),
+    val calendarMemos: List<Memo> = emptyList(),
+    val isLoadingCalendar: Boolean = false,
+    val calendarError: String? = null,
+    // Attachments gallery state
+    val attachments: List<Attachment> = emptyList(),
+    val attachmentsNextPageToken: String = "",
+    val isLoadingAttachments: Boolean = false,
+    val attachmentsError: String? = null,
+    val focusedMemo: Memo? = null,
+    // Composer & Edit state
     val isSending: Boolean = false,
     val composerText: String = "",
     val composerVisibility: MemoVisibility = MemoVisibility.PRIVATE,
@@ -50,24 +81,237 @@ class MainViewModel(
 
     private var loadJob: Job? = null
     private var searchJob: Job? = null
+    private var calendarJob: Job? = null
+    private var attachmentsJob: Job? = null
     private var initialized = false
 
-    fun initialize(userName: String) {
+    fun initialize(session: UserSession) {
         if (initialized) return
         initialized = true
+        _uiState.update {
+            it.copy(
+                layoutMode = session.layoutMode,
+                fullWidth = session.fullWidth,
+                sortField = session.sortField,
+                sortDirection = session.sortDirection,
+            )
+        }
         refresh()
-        loadStats(userName)
+        loadStats(session.userName)
+    }
+
+    fun selectSection(section: AppSection) {
+        _uiState.update { it.copy(activeSection = section) }
+        when (section) {
+            AppSection.TIMELINE -> {
+                if (_uiState.value.memos.isEmpty() && !_uiState.value.isLoading) refresh()
+            }
+            AppSection.CALENDAR -> loadCalendarMonth(_uiState.value.calendarMonth)
+            AppSection.ATTACHMENTS -> {
+                if (_uiState.value.attachments.isEmpty() && !_uiState.value.isLoadingAttachments) {
+                    loadAttachments(force = true)
+                }
+            }
+        }
+    }
+
+    fun setLayoutMode(mode: MemoLayoutMode) {
+        _uiState.update { it.copy(layoutMode = mode) }
+        viewModelScope.launch { repository.saveLayoutMode(mode) }
+    }
+
+    fun setFullWidth(enabled: Boolean) {
+        _uiState.update { it.copy(fullWidth = enabled) }
+        viewModelScope.launch { repository.saveFullWidth(enabled) }
+    }
+
+    fun setSortField(field: MemoSortField) {
+        if (_uiState.value.sortField == field) return
+        _uiState.update { it.copy(sortField = field, nextPageToken = "") }
+        viewModelScope.launch { repository.saveSortField(field) }
+        refresh()
+        if (_uiState.value.activeSection == AppSection.CALENDAR) {
+            loadCalendarMonth(_uiState.value.calendarMonth)
+        }
+    }
+
+    fun setSortDirection(direction: MemoSortDirection) {
+        if (_uiState.value.sortDirection == direction) return
+        _uiState.update { it.copy(sortDirection = direction, nextPageToken = "") }
+        viewModelScope.launch { repository.saveSortDirection(direction) }
+        refresh()
+    }
+
+    fun jumpToDate(date: LocalDate?) {
+        _uiState.update {
+            it.copy(
+                selectedDate = date,
+                activeSection = AppSection.TIMELINE,
+                stateFilter = MemoState.NORMAL,
+                nextPageToken = "",
+            )
+        }
+        refresh()
+    }
+
+    fun changeCalendarMonth(month: YearMonth) {
+        _uiState.update { it.copy(calendarMonth = month) }
+        loadCalendarMonth(month)
+    }
+
+    fun loadCalendarMonth(month: YearMonth = _uiState.value.calendarMonth) {
+        calendarJob?.cancel()
+        calendarJob = viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingCalendar = true, calendarError = null) }
+            try {
+                val zone = ZoneId.systemDefault()
+                val startSec = month.atDay(1).atStartOfDay(zone).toEpochSecond()
+                val endSec = month.plusMonths(1).atDay(1).atStartOfDay(zone).toEpochSecond()
+                val timeField = _uiState.value.sortField.filterField
+                val monthFilter = MemosApi.buildFilter(
+                    "parent == null",
+                    "$timeField >= timestamp($startSec) && $timeField < timestamp($endSec)",
+                )
+                val orderBy = "${_uiState.value.sortField.orderByKey} asc"
+
+                val all = mutableListOf<Memo>()
+                var token: String? = null
+                var pages = 0
+                do {
+                    val res = repository.listMemos(
+                        pageSize = 200,
+                        pageToken = token,
+                        state = MemoState.NORMAL,
+                        orderBy = orderBy,
+                        filter = monthFilter,
+                    )
+                    all.addAll(res.memos)
+                    token = res.nextPageToken.takeIf { it.isNotBlank() }
+                    pages++
+                } while (token != null && pages < 5)
+
+                _uiState.update {
+                    it.copy(
+                        calendarMemos = all,
+                        isLoadingCalendar = false,
+                        calendarError = null,
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isLoadingCalendar = false,
+                        calendarError = friendlyError(e),
+                    )
+                }
+            }
+        }
+    }
+
+    fun loadAttachments(force: Boolean = false) {
+        if (!force && _uiState.value.isLoadingAttachments) return
+        attachmentsJob?.cancel()
+        attachmentsJob = viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingAttachments = true, attachmentsError = null) }
+            try {
+                val res = repository.listAttachments(pageSize = 100, pageToken = null)
+                _uiState.update {
+                    it.copy(
+                        attachments = res.attachments,
+                        attachmentsNextPageToken = res.nextPageToken,
+                        isLoadingAttachments = false,
+                        attachmentsError = null,
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isLoadingAttachments = false,
+                        attachmentsError = friendlyError(e),
+                    )
+                }
+            }
+        }
+    }
+
+    fun loadMoreAttachments() {
+        val state = _uiState.value
+        if (state.isLoadingAttachments || state.attachmentsNextPageToken.isBlank()) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingAttachments = true) }
+            try {
+                val res = repository.listAttachments(
+                    pageSize = 100,
+                    pageToken = state.attachmentsNextPageToken,
+                )
+                _uiState.update {
+                    it.copy(
+                        attachments = (it.attachments + res.attachments).distinctBy { a -> a.name },
+                        attachmentsNextPageToken = res.nextPageToken,
+                        isLoadingAttachments = false,
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isLoadingAttachments = false,
+                        attachmentsError = friendlyError(e),
+                    )
+                }
+            }
+        }
+    }
+
+    fun deleteAttachment(attachment: Attachment) {
+        viewModelScope.launch {
+            try {
+                repository.deleteAttachment(attachment.name)
+                _uiState.update { state ->
+                    state.copy(
+                        attachments = state.attachments.filterNot { it.name == attachment.name },
+                        actionMessage = "Attachment deleted",
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(actionMessage = friendlyError(e)) }
+            }
+        }
+    }
+
+    fun openMemoByName(memoName: String) {
+        if (memoName.isBlank()) return
+        val cached = _uiState.value.memos.firstOrNull { it.name == memoName }
+        if (cached != null) {
+            _uiState.update { it.copy(focusedMemo = cached) }
+            return
+        }
+        viewModelScope.launch {
+            runCatching { repository.getMemo(memoName) }
+                .onSuccess { memo -> _uiState.update { it.copy(focusedMemo = memo) } }
+                .onFailure { e -> _uiState.update { it.copy(actionMessage = friendlyError(e as Exception)) } }
+        }
+    }
+
+    fun dismissFocusedMemo() {
+        _uiState.update { it.copy(focusedMemo = null) }
     }
 
     fun refresh() {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            _uiState.update { it.copy(isRefreshing = !it.isLoading && it.memos.isNotEmpty(), isLoading = it.memos.isEmpty(), error = null) }
+            _uiState.update {
+                it.copy(
+                    isRefreshing = !it.isLoading && it.memos.isNotEmpty(),
+                    isLoading = it.memos.isEmpty(),
+                    error = null,
+                )
+            }
             try {
                 val result = repository.listMemos(
-                    pageSize = 20,
+                    pageSize = 30,
                     pageToken = null,
                     state = _uiState.value.stateFilter,
+                    orderBy = currentOrderBy(),
                     filter = buildFilter(),
                 )
                 _uiState.update {
@@ -99,9 +343,10 @@ class MainViewModel(
             _uiState.update { it.copy(isLoadingMore = true, error = null) }
             try {
                 val result = repository.listMemos(
-                    pageSize = 20,
+                    pageSize = 30,
                     pageToken = state.nextPageToken,
                     state = state.stateFilter,
+                    orderBy = currentOrderBy(),
                     filter = buildFilter(),
                 )
                 _uiState.update {
@@ -128,17 +373,49 @@ class MainViewModel(
     }
 
     fun onTagSelected(tag: String?) {
-        _uiState.update { it.copy(activeTag = tag) }
+        _uiState.update {
+            it.copy(
+                activeTag = tag,
+                activeSection = AppSection.TIMELINE,
+                nextPageToken = "",
+            )
+        }
         refresh()
     }
 
     fun onStateFilterChanged(state: MemoState) {
-        _uiState.update { it.copy(stateFilter = state, nextPageToken = "") }
+        _uiState.update {
+            it.copy(
+                stateFilter = state,
+                activeSection = AppSection.TIMELINE,
+                nextPageToken = "",
+            )
+        }
         refresh()
     }
 
     fun onPinnedOnlyToggled() {
-        _uiState.update { it.copy(showPinnedOnly = !it.showPinnedOnly) }
+        _uiState.update {
+            it.copy(
+                showPinnedOnly = !it.showPinnedOnly,
+                activeSection = AppSection.TIMELINE,
+            )
+        }
+        refresh()
+    }
+
+    fun clearAllFilters() {
+        _uiState.update {
+            it.copy(
+                searchQuery = "",
+                activeTag = null,
+                selectedDate = null,
+                showPinnedOnly = false,
+                stateFilter = MemoState.NORMAL,
+                activeSection = AppSection.TIMELINE,
+                nextPageToken = "",
+            )
+        }
         refresh()
     }
 
@@ -159,7 +436,13 @@ class MainViewModel(
     }
 
     fun clearComposer() {
-        _uiState.update { it.copy(composerText = "", composerAttachments = emptyList(), composerVisibility = MemoVisibility.PRIVATE) }
+        _uiState.update {
+            it.copy(
+                composerText = "",
+                composerAttachments = emptyList(),
+                composerVisibility = MemoVisibility.PRIVATE,
+            )
+        }
     }
 
     fun sendMemo(userName: String) {
@@ -222,6 +505,7 @@ class MainViewModel(
                 _uiState.update { state ->
                     state.copy(
                         memos = state.memos.map { if (it.name == updated.name) updated else it },
+                        focusedMemo = if (state.focusedMemo?.name == updated.name) updated else state.focusedMemo,
                         editingMemo = null,
                         editText = "",
                         actionMessage = "Memo updated",
@@ -240,6 +524,7 @@ class MainViewModel(
                 _uiState.update { state ->
                     state.copy(
                         memos = state.memos.map { if (it.name == updated.name) updated else it },
+                        focusedMemo = if (state.focusedMemo?.name == updated.name) updated else state.focusedMemo,
                         actionMessage = if (updated.pinned) "Pinned" else "Unpinned",
                     )
                 }
@@ -256,6 +541,7 @@ class MainViewModel(
                 _uiState.update { state ->
                     state.copy(
                         memos = state.memos.filterNot { it.name == memo.name },
+                        focusedMemo = if (state.focusedMemo?.name == memo.name) null else state.focusedMemo,
                         actionMessage = "Archived",
                     )
                 }
@@ -272,6 +558,7 @@ class MainViewModel(
                 _uiState.update { state ->
                     state.copy(
                         memos = state.memos.filterNot { it.name == memo.name },
+                        focusedMemo = if (state.focusedMemo?.name == memo.name) null else state.focusedMemo,
                         actionMessage = "Restored",
                     )
                 }
@@ -288,6 +575,7 @@ class MainViewModel(
                 _uiState.update { state ->
                     state.copy(
                         memos = state.memos.filterNot { it.name == memo.name },
+                        focusedMemo = if (state.focusedMemo?.name == memo.name) null else state.focusedMemo,
                         actionMessage = "Deleted",
                     )
                 }
@@ -309,18 +597,12 @@ class MainViewModel(
                 } else {
                     repository.upsertReaction(memo.name, reactionType)
                 }
-                // Refresh the single memo in place.
-                val updated = repository.listMemos(
-                    pageSize = 1,
-                    state = _uiState.value.stateFilter,
-                    filter = "name in [${MemosApi.celQuote(memo.name)}]",
-                ).memos.firstOrNull()
-                if (updated != null) {
-                    _uiState.update { state ->
-                        state.copy(memos = state.memos.map { if (it.name == updated.name) updated else it })
-                    }
-                } else {
-                    refresh()
+                val updated = repository.getMemo(memo.name)
+                _uiState.update { state ->
+                    state.copy(
+                        memos = state.memos.map { if (it.name == updated.name) updated else it },
+                        focusedMemo = if (state.focusedMemo?.name == updated.name) updated else state.focusedMemo,
+                    )
                 }
             } catch (e: Exception) {
                 _uiState.update { it.copy(error = friendlyError(e)) }
@@ -336,6 +618,7 @@ class MainViewModel(
                 _uiState.update { state ->
                     state.copy(
                         memos = state.memos.map { if (it.name == updated.name) updated else it },
+                        focusedMemo = if (state.focusedMemo?.name == updated.name) updated else state.focusedMemo,
                         actionMessage = "Attachment uploaded",
                     )
                 }
@@ -385,20 +668,35 @@ class MainViewModel(
         _uiState.update { it.copy(error = null) }
     }
 
+    private fun currentOrderBy(): String {
+        val state = _uiState.value
+        val timeClause = "${state.sortField.orderByKey}${state.sortDirection.key}"
+        return "pinned desc, $timeClause"
+    }
+
     private fun buildFilter(): String? {
+        val state = _uiState.value
         val filters = mutableListOf<String>()
-        // Always show top-level memos in the timeline (exclude comments).
         filters.add("parent == null")
-        val query = _uiState.value.searchQuery.trim()
+
+        val query = state.searchQuery.trim()
         if (query.isNotBlank()) {
             filters.add("content.contains(${MemosApi.celQuote(query)})")
         }
-        val tag = _uiState.value.activeTag
+        val tag = state.activeTag
         if (!tag.isNullOrBlank()) {
             filters.add("tag in [${MemosApi.celQuote(tag)}]")
         }
-        if (_uiState.value.showPinnedOnly) {
+        if (state.showPinnedOnly) {
             filters.add("pinned == true")
+        }
+        val day = state.selectedDate
+        if (day != null) {
+            val zone = ZoneId.systemDefault()
+            val startSec = day.atStartOfDay(zone).toEpochSecond()
+            val endSec = day.plusDays(1).atStartOfDay(zone).toEpochSecond()
+            val timeField = state.sortField.filterField
+            filters.add("$timeField >= timestamp($startSec) && $timeField < timestamp($endSec)")
         }
         return MemosApi.buildFilter(*filters.toTypedArray())
     }
