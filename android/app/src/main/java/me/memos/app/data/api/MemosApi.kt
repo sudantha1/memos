@@ -32,6 +32,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
 import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
+import me.memos.app.data.model.ListAttachmentsResponse
 
 class MemosApiException(
     val code: Int,
