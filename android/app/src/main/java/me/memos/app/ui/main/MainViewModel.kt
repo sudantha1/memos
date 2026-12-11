@@ -670,7 +670,7 @@ class MainViewModel(
 
     private fun currentOrderBy(): String {
         val state = _uiState.value
-        val timeClause = "${state.sortField.orderByKey}${state.sortDirection.key}"
+        val timeClause = "${state.sortField.orderByKey} ${state.sortDirection.key}"
         return "pinned desc, $timeClause"
     }
 
