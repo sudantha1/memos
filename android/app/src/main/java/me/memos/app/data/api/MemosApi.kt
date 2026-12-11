@@ -1,17 +1,18 @@
 package me.memos.app.data.api
 
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.put
-import kotlinx.serialization.builtins.ListSerializer
 import me.memos.app.data.model.ApiError
 import me.memos.app.data.model.Attachment
 import me.memos.app.data.model.GetCurrentUserResponse
 import me.memos.app.data.model.InstanceProfile
+import me.memos.app.data.model.ListAttachmentsResponse
 import me.memos.app.data.model.ListMemosResponse
 import me.memos.app.data.model.Memo
 import me.memos.app.data.model.MemoState
@@ -32,7 +33,6 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
 import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
-import me.memos.app.data.model.ListAttachmentsResponse
 
 class MemosApiException(
     val code: Int,
@@ -386,6 +386,32 @@ class MemosApi(
     // endregion
 
     // region attachments
+
+    /**
+     * GET /api/attachments
+     * Lists attachments accessible to the authenticated user.
+     */
+    fun listAttachments(
+        baseUrl: String,
+        token: String,
+        pageSize: Int = 100,
+        pageToken: String? = null,
+        filter: String? = null,
+    ): ListAttachmentsResponse {
+        val query = mutableMapOf<String, String?>(
+            "pageSize" to pageSize.toString(),
+        )
+        if (!pageToken.isNullOrBlank()) query["pageToken"] = pageToken
+        if (!filter.isNullOrBlank()) query["filter"] = filter
+        val body = get(baseUrl, token, "/api/attachments", query)
+        return parseJson(body, ListAttachmentsResponse.serializer())
+    }
+
+    /** DELETE /api/attachments/{attachment} */
+    fun deleteAttachment(baseUrl: String, token: String, attachmentName: String) {
+        val id = resourceId(attachmentName)
+        delete(baseUrl, token, "/api/attachments/$id")
+    }
 
     /**
      * POST /api/attachments
