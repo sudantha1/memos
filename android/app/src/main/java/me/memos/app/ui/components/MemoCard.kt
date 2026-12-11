@@ -2,6 +2,7 @@ package me.memos.app.ui.components
 
 import android.content.Intent
 import android.text.format.DateUtils
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -22,24 +24,19 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AddReaction
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.Attachment
-import androidx.compose.material.icons.outlined.PlayCircle
-import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Restore
-import androidx.compose.material.icons.outlined.Unarchive
-import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
@@ -50,6 +47,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -62,9 +60,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -74,6 +74,7 @@ import coil.request.ImageRequest
 import kotlinx.coroutines.launch
 import me.memos.app.data.model.Attachment
 import me.memos.app.data.model.Memo
+import me.memos.app.data.model.MemoSortField
 import me.memos.app.data.model.MemoState
 import me.memos.app.data.model.MemoVisibility
 import java.time.Instant
@@ -99,6 +100,8 @@ fun MemoCard(
     attachmentUrl: (Attachment, Boolean) -> String,
     downloadAttachment: suspend (Attachment) -> java.io.File,
     modifier: Modifier = Modifier,
+    sortField: MemoSortField = MemoSortField.CREATE_TIME,
+    compact: Boolean = false,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -113,24 +116,31 @@ fun MemoCard(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shape = RoundedCornerShape(14.dp),
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Column(modifier = Modifier.padding(if (compact) 10.dp else 14.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                val timeText = formatMemoTime(memo.createTime)
+                val timeText = remember(memo.createTime, memo.updateTime, sortField) {
+                    if (sortField == MemoSortField.UPDATE_TIME && memo.updateTime.isNotBlank()) {
+                        "Last updated at ${formatMemoTime(memo.updateTime)}"
+                    } else {
+                        formatMemoTime(memo.createTime)
+                    }
+                }
                 Text(
                     text = timeText,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
                 if (memo.pinned) {
-                    Spacer(Modifier.width(6.dp))
+                    Spacer(Modifier.width(4.dp))
                     Icon(
                         Icons.Outlined.PushPin,
                         contentDescription = "Pinned",
@@ -138,11 +148,17 @@ fun MemoCard(
                         tint = MaterialTheme.colorScheme.primary,
                     )
                 }
-                Spacer(Modifier.width(8.dp))
-                VisibilityBadge(memo.visibility)
+                if (!compact) {
+                    Spacer(Modifier.width(6.dp))
+                    VisibilityBadge(memo.visibility)
+                }
                 Box {
-                    IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.Outlined.MoreVert, contentDescription = "Memo actions")
+                    IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(28.dp)) {
+                        Icon(
+                            Icons.Outlined.MoreVert,
+                            contentDescription = "Memo actions",
+                            modifier = Modifier.size(18.dp),
+                        )
                     }
                     DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                         DropdownMenuItem(
@@ -183,7 +199,7 @@ fun MemoCard(
             }
 
             if (memo.content.isNotBlank()) {
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(6.dp))
                 MemoMarkdown(
                     content = memo.content,
                     onTagClick = onTagClick,
@@ -191,7 +207,7 @@ fun MemoCard(
             }
 
             if (memo.tags.isNotEmpty()) {
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(8.dp))
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -206,7 +222,7 @@ fun MemoCard(
                                 text = "#$tag",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
                             )
                         }
                     }
@@ -218,40 +234,41 @@ fun MemoCard(
                 AttachmentRow(
                     attachments = memo.attachments,
                     attachmentUrl = attachmentUrl,
+                    compact = compact,
                     onImageClick = { previewAttachment = it },
                     onVideoClick = { previewVideo = it },
                     onFileClick = { attachment ->
                         scope.launch {
                             runCatching { downloadAttachment(attachment) }
-                                .onSuccess { file -> openFile(context, file, attachment.type) }
+                                .onSuccess { file -> openAttachmentFile(context, file, attachment.type) }
                                 .onFailure { actionError = it.message ?: "Failed to open attachment" }
                         }
                     },
                 )
             }
 
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(6.dp))
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 val grouped = memo.reactions.groupBy { it.reactionType }
                 grouped.forEach { (type, reactions) ->
                     val mine = reactions.any { it.creator == currentUserName }
                     AssistChip(
                         onClick = { onReaction(type) },
-                        label = { Text("$type ${reactions.size}") },
+                        label = { Text("$type ${reactions.size}", style = MaterialTheme.typography.labelSmall) },
                         colors = AssistChipDefaults.assistChipColors(
                             containerColor = if (mine) MaterialTheme.colorScheme.primaryContainer
-                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
                         ),
                         border = null,
                     )
                 }
                 AssistChip(
                     onClick = { showReactionPicker = true },
-                    label = { Text("React") },
-                    leadingIcon = { Icon(Icons.Outlined.AddReaction, null, modifier = Modifier.size(16.dp)) },
+                    label = { if (!compact) Text("React", style = MaterialTheme.typography.labelSmall) },
+                    leadingIcon = { Icon(Icons.Outlined.AddReaction, null, modifier = Modifier.size(15.dp)) },
                     border = null,
                 )
             }
@@ -338,7 +355,7 @@ fun MemoCard(
             onDownload = {
                 scope.launch {
                     runCatching { downloadAttachment(attachment) }
-                        .onSuccess { file -> openFile(context, file, attachment.type) }
+                        .onSuccess { file -> openAttachmentFile(context, file, attachment.type) }
                         .onFailure { actionError = it.message ?: "Failed to download" }
                 }
             },
@@ -354,7 +371,7 @@ fun MemoCard(
             onOpenExternal = {
                 scope.launch {
                     runCatching { downloadAttachment(attachment) }
-                        .onSuccess { file -> openFile(context, file, attachment.type) }
+                        .onSuccess { file -> openAttachmentFile(context, file, attachment.type) }
                         .onFailure { actionError = it.message ?: "Failed to open video" }
                 }
             },
@@ -365,11 +382,11 @@ fun MemoCard(
 @Composable
 private fun VisibilityBadge(visibility: MemoVisibility) {
     val label = when (visibility) {
-        MemoVisibility.PRIVATE -> "Private"
+        MemoVisibility.PRIVATE -> "Only me"
         MemoVisibility.PROTECTED -> "Workspace"
         MemoVisibility.PUBLIC -> "Public"
         MemoVisibility.SPACE -> "Space"
-        MemoVisibility.VISIBILITY_UNSPECIFIED -> "Private"
+        MemoVisibility.VISIBILITY_UNSPECIFIED -> "Only me"
     }
     Text(
         text = label,
@@ -382,6 +399,7 @@ private fun VisibilityBadge(visibility: MemoVisibility) {
 private fun AttachmentRow(
     attachments: List<Attachment>,
     attachmentUrl: (Attachment, Boolean) -> String,
+    compact: Boolean,
     onImageClick: (Attachment) -> Unit,
     onVideoClick: (Attachment) -> Unit,
     onFileClick: (Attachment) -> Unit,
@@ -391,21 +409,39 @@ private fun AttachmentRow(
     val files = attachments.filter { !it.type.startsWith("image/", ignoreCase = true) && !isVideoAttachment(it) }
 
     if (images.isNotEmpty()) {
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(images, key = { it.name }) { attachment ->
-                AsyncImage(
-                    model = ImageRequest.Builder(LocalContext.current)
-                        .data(attachmentUrl(attachment, true))
-                        .crossfade(true)
-                        .build(),
-                    contentDescription = attachment.filename,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(140.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .clickable { onImageClick(attachment) },
-                )
+        if (images.size == 1) {
+            val attachment = images.first()
+            AsyncImage(
+                model = ImageRequest.Builder(LocalContext.current)
+                    .data(attachmentUrl(attachment, false))
+                    .crossfade(true)
+                    .build(),
+                contentDescription = attachment.filename,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(if (compact) 1.15f else 1.45f)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .clickable { onImageClick(attachment) },
+            )
+        } else {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(images, key = { it.name }) { attachment ->
+                    AsyncImage(
+                        model = ImageRequest.Builder(LocalContext.current)
+                            .data(attachmentUrl(attachment, true))
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = attachment.filename,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(if (compact) 96.dp else 140.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .clickable { onImageClick(attachment) },
+                    )
+                }
             }
         }
     }
@@ -414,61 +450,61 @@ private fun AttachmentRow(
         if (images.isNotEmpty()) Spacer(Modifier.height(8.dp))
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             videos.forEach { attachment ->
+                // Memos Web style dark video card with play badge
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f),
+                    shape = RoundedCornerShape(10.dp),
+                    color = Color.Black,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .aspectRatio(16f / 9f)
                         .clickable { onVideoClick(attachment) },
                 ) {
-                    Row(
-                        modifier = Modifier.padding(10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        Row(
                             modifier = Modifier
-                                .size(48.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(MaterialTheme.colorScheme.primaryContainer),
-                            contentAlignment = Alignment.Center,
+                                .align(Alignment.BottomStart)
+                                .fillMaxWidth()
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Icon(
-                                Icons.Outlined.PlayCircle,
-                                contentDescription = "Play video",
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(30.dp),
+                                Icons.Outlined.Videocam,
+                                contentDescription = null,
+                                tint = Color.White.copy(alpha = 0.8f),
+                                modifier = Modifier.size(16.dp),
                             )
-                        }
-                        Spacer(Modifier.width(10.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                attachment.filename.ifBlank { MemosApiLike.resourceId(attachment.name) },
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Medium,
-                            )
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            Spacer(Modifier.width(6.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = attachment.filename.ifBlank { MemosApiLike.resourceId(attachment.name) },
+                                    color = Color.White,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                val sizeText = formatSize(attachment.size)
+                                if (sizeText.isNotBlank()) {
+                                    Text(
+                                        text = sizeText,
+                                        color = Color.White.copy(alpha = 0.65f),
+                                        style = MaterialTheme.typography.labelSmall,
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = 0.18f)),
+                                contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
-                                    Icons.Outlined.Videocam,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(14.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                Text(
-                                    buildString {
-                                        append("Video")
-                                        val sizeText = formatSize(attachment.size)
-                                        if (sizeText.isNotBlank()) {
-                                            append(" · ")
-                                            append(sizeText)
-                                        }
-                                    },
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    Icons.Outlined.PlayArrow,
+                                    contentDescription = "Play video",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(20.dp),
                                 )
                             }
                         }
@@ -516,7 +552,7 @@ private fun AttachmentRow(
 }
 
 @Composable
-private fun ImagePreviewDialog(
+internal fun ImagePreviewDialog(
     attachment: Attachment,
     imageUrl: String,
     onDismiss: () -> Unit,
@@ -575,20 +611,16 @@ private fun formatMemoTime(raw: String): String {
         val instant = Instant.parse(raw)
         val millis = instant.toEpochMilli()
         val now = System.currentTimeMillis()
-        val relative = DateUtils.getRelativeTimeSpanString(
-            millis, now, DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE
-        ).toString()
-        val sameDay = java.time.LocalDate.now() == instant.atZone(ZoneId.systemDefault()).toLocalDate()
-        val absolute = if (sameDay) {
-            DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
-                .withZone(ZoneId.systemDefault())
-                .format(instant)
+        val diffHours = (now - millis) / (1000L * 60L * 60L)
+        if (diffHours in 0..23) {
+            DateUtils.getRelativeTimeSpanString(
+                millis, now, DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE
+            ).toString()
         } else {
-            DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
+            DateTimeFormatter.ofPattern("EEE, MMM d")
                 .withZone(ZoneId.systemDefault())
                 .format(instant)
         }
-        "$relative · $absolute"
     }.getOrElse {
         runCatching {
             val odt = OffsetDateTime.parse(raw)
@@ -608,7 +640,7 @@ private fun formatSize(bytes: Long): String {
     }
 }
 
-private fun openFile(context: android.content.Context, file: java.io.File, mimeType: String) {
+internal fun openAttachmentFile(context: android.content.Context, file: java.io.File, mimeType: String) {
     val uri = androidx.core.content.FileProvider.getUriForFile(
         context,
         "${context.packageName}.fileprovider",
@@ -621,7 +653,6 @@ private fun openFile(context: android.content.Context, file: java.io.File, mimeT
     context.startActivity(Intent.createChooser(intent, "Open attachment"))
 }
 
-/** Tiny helper to avoid depending on MemosApi in UI package for one string op. */
 private object MemosApiLike {
     fun resourceId(name: String): String = name.substringAfterLast('/')
 }
