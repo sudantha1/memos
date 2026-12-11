@@ -18,19 +18,19 @@
 > Task :app:javaPreCompileRelease
 > Task :app:extractProguardFiles
 > Task :app:mergeReleaseJniLibFolders
-> Task :app:mergeReleaseNativeLibs
 > Task :app:processReleaseResources
+> Task :app:mergeReleaseNativeLibs
 > Task :app:checkReleaseDuplicateClasses
 
 > Task :app:stripReleaseDebugSymbols
 Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libdatastore_shared_counter.so.
 
-> Task :app:mergeReleaseArtProfile
 > Task :app:mergeReleaseStartupProfile
-> Task :app:extractReleaseNativeSymbolTables
+> Task :app:mergeReleaseArtProfile
 > Task :app:mergeReleaseShaders
-> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:extractReleaseNativeSymbolTables
 > Task :app:compileReleaseShaders NO-SOURCE
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
 > Task :app:generateReleaseAssets UP-TO-DATE
 > Task :app:mergeReleaseAssets
 > Task :app:compressReleaseAssets
@@ -44,7 +44,7 @@ Unable to strip the following libraries, packaging them as they are: libandroidx
 
 > Task :app:compileReleaseKotlin FAILED
 e: file:///home/runner/work/memos/memos/android/app/src/main/java/me/memos/app/data/repository/MemosRepository.kt:113:13 Unresolved reference 'listAttachments'.
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/build-1796995454527.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/build-1796995617758.json
 
 FAILURE: Build failed with an exception.
 
@@ -59,5 +59,5 @@ Execution failed for task ':app:compileReleaseKotlin'.
 > Run with --scan to get full insights.
 > Get more help at https://help.gradle.org.
 
-BUILD FAILED in 13s
+BUILD FAILED in 15s
 35 actionable tasks: 35 executed
