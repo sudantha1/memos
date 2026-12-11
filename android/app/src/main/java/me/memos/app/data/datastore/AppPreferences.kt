@@ -9,6 +9,9 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import me.memos.app.data.model.MemoLayoutMode
+import me.memos.app.data.model.MemoSortDirection
+import me.memos.app.data.model.MemoSortField
 import java.io.IOException
 
 private val Context.dataStore by preferencesDataStore(name = "memos_settings")
@@ -27,8 +30,12 @@ data class UserSession(
     val displayName: String = "",
     val avatarUrl: String = "",
     val role: String = "",
-    val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val dynamicColor: Boolean = true,
+    val themeMode: ThemeMode = ThemeMode.DARK,
+    val dynamicColor: Boolean = false,
+    val layoutMode: MemoLayoutMode = MemoLayoutMode.LIST,
+    val fullWidth: Boolean = false,
+    val sortField: MemoSortField = MemoSortField.CREATE_TIME,
+    val sortDirection: MemoSortDirection = MemoSortDirection.DESC,
 ) {
     val isConfigured: Boolean
         get() = baseUrl.isNotBlank() && token.isNotBlank()
@@ -49,6 +56,10 @@ class AppPreferences(private val context: Context) {
         val ROLE = stringPreferencesKey("role")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
+        val LAYOUT_MODE = stringPreferencesKey("layout_mode")
+        val FULL_WIDTH = booleanPreferencesKey("full_width")
+        val SORT_FIELD = stringPreferencesKey("sort_field")
+        val SORT_DIRECTION = stringPreferencesKey("sort_direction")
     }
 
     val session: Flow<UserSession> = context.dataStore.data
@@ -65,9 +76,19 @@ class AppPreferences(private val context: Context) {
                 avatarUrl = prefs[Keys.AVATAR_URL].orEmpty(),
                 role = prefs[Keys.ROLE].orEmpty(),
                 themeMode = runCatching {
-                    ThemeMode.valueOf(prefs[Keys.THEME_MODE] ?: ThemeMode.SYSTEM.name)
-                }.getOrDefault(ThemeMode.SYSTEM),
-                dynamicColor = prefs[Keys.DYNAMIC_COLOR] ?: true,
+                    ThemeMode.valueOf(prefs[Keys.THEME_MODE] ?: ThemeMode.DARK.name)
+                }.getOrDefault(ThemeMode.DARK),
+                dynamicColor = prefs[Keys.DYNAMIC_COLOR] ?: false,
+                layoutMode = runCatching {
+                    MemoLayoutMode.valueOf(prefs[Keys.LAYOUT_MODE] ?: MemoLayoutMode.LIST.name)
+                }.getOrDefault(MemoLayoutMode.LIST),
+                fullWidth = prefs[Keys.FULL_WIDTH] ?: false,
+                sortField = runCatching {
+                    MemoSortField.valueOf(prefs[Keys.SORT_FIELD] ?: MemoSortField.CREATE_TIME.name)
+                }.getOrDefault(MemoSortField.CREATE_TIME),
+                sortDirection = runCatching {
+                    MemoSortDirection.valueOf(prefs[Keys.SORT_DIRECTION] ?: MemoSortDirection.DESC.name)
+                }.getOrDefault(MemoSortDirection.DESC),
             )
         }
 
@@ -106,6 +127,30 @@ class AppPreferences(private val context: Context) {
         }
     }
 
+    suspend fun saveLayoutMode(mode: MemoLayoutMode) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.LAYOUT_MODE] = mode.name
+        }
+    }
+
+    suspend fun saveFullWidth(enabled: Boolean) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.FULL_WIDTH] = enabled
+        }
+    }
+
+    suspend fun saveSortField(field: MemoSortField) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.SORT_FIELD] = field.name
+        }
+    }
+
+    suspend fun saveSortDirection(direction: MemoSortDirection) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.SORT_DIRECTION] = direction.name
+        }
+    }
+
     suspend fun clearSession() {
         context.dataStore.edit { prefs ->
             prefs.remove(Keys.TOKEN)
@@ -114,7 +159,6 @@ class AppPreferences(private val context: Context) {
             prefs.remove(Keys.DISPLAY_NAME)
             prefs.remove(Keys.AVATAR_URL)
             prefs.remove(Keys.ROLE)
-            // Keep base URL and theme preferences for convenience.
         }
     }
 
