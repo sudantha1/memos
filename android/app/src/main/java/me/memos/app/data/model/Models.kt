@@ -16,10 +16,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
 
-/**
- * Proto3 JSON encodes int64 as a string. This serializer accepts both JSON numbers and
- * JSON strings and always writes a JSON number (also accepted by the gateway).
- */
 object FlexibleLongSerializer : KSerializer<Long> {
     override val descriptor: SerialDescriptor =
         PrimitiveSerialDescriptor("FlexibleLong", PrimitiveKind.STRING)
@@ -59,12 +55,35 @@ object FlexibleLongAsStringSerializer : KSerializer<Long> {
 
     override fun serialize(encoder: Encoder, value: Long) {
         if (encoder is JsonEncoder) {
-            // Proto3 JSON expects int64 as a string.
             encoder.encodeJsonElement(JsonPrimitive(value.toString()))
         } else {
             encoder.encodeString(value.toString())
         }
     }
+}
+
+enum class MemoLayoutMode {
+    LIST,
+    TWO_COL,
+    THREE_COL,
+    AUTO,
+}
+
+enum class MemoSortField(
+    val orderByKey: String,
+    val filterField: String,
+    val label: String,
+) {
+    CREATE_TIME("create_time", "created_ts", "Created at"),
+    UPDATE_TIME("update_time", "updated_ts", "Last updated at"),
+}
+
+enum class MemoSortDirection(
+    val key: String,
+    val label: String,
+) {
+    DESC("desc", "Newest first"),
+    ASC("asc", "Oldest first"),
 }
 
 @Serializable
@@ -154,13 +173,18 @@ data class Attachment(
     val creator: String = "",
     val filename: String = "",
     val type: String = "",
-    /** Base64-encoded bytes. INPUT_ONLY on the server; only set when creating inline. */
     val content: String? = null,
     val externalLink: String = "",
     val memo: String? = null,
     @Serializable(with = FlexibleLongAsStringSerializer::class)
     val size: Long = 0L,
     val createTime: String = "",
+)
+
+@Serializable
+data class ListAttachmentsResponse(
+    val attachments: List<Attachment> = emptyList(),
+    val nextPageToken: String = "",
 )
 
 @Serializable
@@ -250,6 +274,10 @@ data class UserStats(
     val memoTypeStats: MemoTypeStats? = null,
     val tagCounts: Map<String, Int> = emptyMap(),
     val pinnedMemos: List<String> = emptyList(),
+    val memoCreatedTimestamps: List<String> = emptyList(),
+    val memoUpdatedTimestamps: List<String> = emptyList(),
+    @Serializable(with = FlexibleLongAsStringSerializer::class)
+    val attachmentStorageBytes: Long = 0L,
 )
 
 @Serializable
