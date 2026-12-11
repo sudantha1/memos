@@ -25,11 +25,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AddReaction
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.Attachment
+import androidx.compose.material.icons.outlined.PlayCircle
+import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.MoreVert
@@ -103,6 +106,7 @@ fun MemoCard(
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var showReactionPicker by remember { mutableStateOf(false) }
     var previewAttachment by remember { mutableStateOf<Attachment?>(null) }
+    var previewVideo by remember { mutableStateOf<Attachment?>(null) }
     var actionError by remember { mutableStateOf<String?>(null) }
 
     Card(
@@ -215,6 +219,7 @@ fun MemoCard(
                     attachments = memo.attachments,
                     attachmentUrl = attachmentUrl,
                     onImageClick = { previewAttachment = it },
+                    onVideoClick = { previewVideo = it },
                     onFileClick = { attachment ->
                         scope.launch {
                             runCatching { downloadAttachment(attachment) }
@@ -339,6 +344,22 @@ fun MemoCard(
             },
         )
     }
+
+    if (previewVideo != null) {
+        val attachment = previewVideo!!
+        VideoPlayerDialog(
+            attachment = attachment,
+            videoUrl = attachmentUrl(attachment, false),
+            onDismiss = { previewVideo = null },
+            onOpenExternal = {
+                scope.launch {
+                    runCatching { downloadAttachment(attachment) }
+                        .onSuccess { file -> openFile(context, file, attachment.type) }
+                        .onFailure { actionError = it.message ?: "Failed to open video" }
+                }
+            },
+        )
+    }
 }
 
 @Composable
@@ -362,10 +383,12 @@ private fun AttachmentRow(
     attachments: List<Attachment>,
     attachmentUrl: (Attachment, Boolean) -> String,
     onImageClick: (Attachment) -> Unit,
+    onVideoClick: (Attachment) -> Unit,
     onFileClick: (Attachment) -> Unit,
 ) {
-    val images = attachments.filter { it.type.startsWith("image/") }
-    val files = attachments.filter { !it.type.startsWith("image/") }
+    val images = attachments.filter { it.type.startsWith("image/", ignoreCase = true) }
+    val videos = attachments.filter { !it.type.startsWith("image/", ignoreCase = true) && isVideoAttachment(it) }
+    val files = attachments.filter { !it.type.startsWith("image/", ignoreCase = true) && !isVideoAttachment(it) }
 
     if (images.isNotEmpty()) {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -387,8 +410,76 @@ private fun AttachmentRow(
         }
     }
 
-    if (files.isNotEmpty()) {
+    if (videos.isNotEmpty()) {
         if (images.isNotEmpty()) Spacer(Modifier.height(8.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            videos.forEach { attachment ->
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onVideoClick(attachment) },
+                ) {
+                    Row(
+                        modifier = Modifier.padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(MaterialTheme.colorScheme.primaryContainer),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                Icons.Outlined.PlayCircle,
+                                contentDescription = "Play video",
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(30.dp),
+                            )
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                attachment.filename.ifBlank { MemosApiLike.resourceId(attachment.name) },
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Icon(
+                                    Icons.Outlined.Videocam,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(14.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Text(
+                                    buildString {
+                                        append("Video")
+                                        val sizeText = formatSize(attachment.size)
+                                        if (sizeText.isNotBlank()) {
+                                            append(" · ")
+                                            append(sizeText)
+                                        }
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (files.isNotEmpty()) {
+        if (images.isNotEmpty() || videos.isNotEmpty()) Spacer(Modifier.height(8.dp))
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             files.forEach { attachment ->
                 Surface(
