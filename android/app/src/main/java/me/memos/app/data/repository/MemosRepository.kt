@@ -1,6 +1,5 @@
 package me.memos.app.data.repository
 
-import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -9,19 +8,20 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import me.memos.app.data.api.MemosApi
-import okhttp3.Request
-import java.io.File
 import me.memos.app.data.datastore.AppPreferences
 import me.memos.app.data.datastore.ThemeMode
 import me.memos.app.data.datastore.UserSession
 import me.memos.app.data.model.Attachment
 import me.memos.app.data.model.InstanceProfile
+import me.memos.app.data.model.ListMemoAttachmentsResponse
 import me.memos.app.data.model.ListMemosResponse
 import me.memos.app.data.model.Memo
 import me.memos.app.data.model.MemoState
 import me.memos.app.data.model.MemoVisibility
 import me.memos.app.data.model.User
 import me.memos.app.data.model.UserStats
+import okhttp3.Request
+import java.io.File
 
 class MemosRepository(
     private val context: Context,
@@ -95,6 +95,26 @@ class MemosRepository(
             pageToken = pageToken,
             state = state,
             orderBy = orderBy,
+            filter = filter,
+        )
+    }
+
+    suspend fun getMemo(memoName: String): Memo = withContext(Dispatchers.IO) {
+        val s = requireSession()
+        api.getMemo(s.normalizedBaseUrl, s.token, memoName)
+    }
+
+    suspend fun listAttachments(
+        pageSize: Int = 100,
+        pageToken: String? = null,
+        filter: String? = null,
+    ): ListMemoAttachmentsResponse = withContext(Dispatchers.IO) {
+        val s = requireSession()
+        api.listAttachments(
+            baseUrl = s.normalizedBaseUrl,
+            token = s.token,
+            pageSize = pageSize,
+            pageToken = pageToken,
             filter = filter,
         )
     }
@@ -179,10 +199,6 @@ class MemosRepository(
         api.setMemoAttachments(s.normalizedBaseUrl, s.token, memoName, attachments)
     }
 
-    /**
-     * Uploads attachments, then creates a memo that references them.
-     * This ensures the memo is created with the attachments linked.
-     */
     suspend fun createMemoWithAttachments(
         content: String,
         visibility: MemoVisibility = MemoVisibility.PRIVATE,
@@ -195,7 +211,6 @@ class MemosRepository(
             uploaded.add(uploadAttachment(uri, memoName = null))
         }
         val memo = createMemo(content, visibility, attachments = uploaded.map { Attachment(name = it.name, filename = it.filename, type = it.type) })
-        // If the server ignored attachments on create, ensure they are linked.
         if (attachmentUris.isNotEmpty() && memo.attachments.isEmpty()) {
             val s = requireSession()
             api.setMemoAttachments(s.normalizedBaseUrl, s.token, memo.name, uploaded.map { Attachment(name = it.name) })
@@ -205,9 +220,6 @@ class MemosRepository(
         }
     }
 
-    /**
-     * Uploads attachments and links them to an existing memo (replacing/merging as needed).
-     */
     suspend fun addAttachmentsToMemo(
         memo: Memo,
         attachmentUris: List<Uri>,
@@ -219,7 +231,6 @@ class MemosRepository(
             onProgress?.invoke(index, attachmentUris.size)
             uploaded.add(uploadAttachment(uri, memoName = memo.name))
         }
-        // Also set the full attachment list explicitly for robustness.
         val merged = (memo.attachments + uploaded).distinctBy { it.name }
         api.setMemoAttachments(s.normalizedBaseUrl, s.token, memo.name, merged.map { Attachment(name = it.name) })
         api.getMemo(s.normalizedBaseUrl, s.token, memo.name)
